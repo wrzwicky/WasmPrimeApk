@@ -1,0 +1,3 @@
+[submodule "upstream/WasmPrime"]
+	path = upstream/WasmPrime
+	url = https://github.com/BeatSkip/WasmPrime.git
