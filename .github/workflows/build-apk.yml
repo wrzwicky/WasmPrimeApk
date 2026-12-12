@@ -57,9 +57,16 @@ jobs:
       - name: Wrap in Capacitor, Apply Android Overlay & Build Debug APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init WasmPrime com.beatskip.wasmprime --web-dir=android-www
           npx cap add android
+
+          # Generate Android adaptive & legacy launcher icons from root icon.png
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          cp icon.png assets/icon-only.png
+          cp icon.png assets/splash.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#317BEF' --splashBackgroundColor '#000000'
 
           # Lock MainActivity to portrait orientation
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' \
