@@ -34,7 +34,7 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Build WasmPrime Static Site & Inject Android UI
+      - name: Build WasmPrime Static Site & Inject Web Overlay
         working-directory: upstream/WasmPrime
         run: |
           cargo fetch
@@ -54,7 +54,7 @@ jobs:
           # Append standalone CSS/JS UI overlay
           cat ../../overlay/android-ui.html >> ../../android-www/web/index.html
 
-      - name: Wrap in Capacitor, Configure Android & Build Debug APK
+      - name: Wrap in Capacitor, Apply Android Overlay & Build Debug APK
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -65,9 +65,9 @@ jobs:
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' \
             android/app/src/main/AndroidManifest.xml
 
-          # Style Android status bar to solid black with light icons
-          sed -i 's|</style>|    <item name="android:statusBarColor">#000000</item>\n        <item name="android:windowLightStatusBar">false</item>\n    </style>|' \
-            android/app/src/main/res/values/styles.xml
+          # Copy custom Android resources and MainActivity.java
+          cp -r overlay/res/* android/app/src/main/res/
+          cp overlay/MainActivity.java android/app/src/main/java/com/beatskip/wasmprime/MainActivity.java
 
           npx cap sync android
           cd android
