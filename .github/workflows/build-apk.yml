@@ -10,6 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Rust with wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: upstream/WasmPrime
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -22,13 +34,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Install dependencies & sync Capacitor
+      - name: Build WasmPrime Static Site
+        working-directory: upstream/WasmPrime
         run: |
-          npm ci
-          npx cap sync android
+          cargo fetch
+          chmod +x tools/build-web.sh tools/build-site.sh
+          ./tools/build-web.sh
+          ./tools/build-site.sh ../../android-www
 
-      - name: Build Debug APK
+      - name: Wrap in Capacitor & Build Debug APK
         run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init WasmPrime com.beatskip.wasmprime --web-dir=android-www
+          npx cap add android
+          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
