@@ -1,0 +1,239 @@
+<style>
+  :root {
+    --wp-bar-height: 48px;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    background: #000 !important;
+    color: #eee;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Native-style Black HP Prime Title Bar */
+  #wp-title-bar {
+    position: sticky;
+    top: 0;
+    z-index: 99999;
+    width: 100%;
+    height: var(--wp-bar-height);
+    padding-top: env(safe-area-inset-top, 0px);
+    background: #000000;
+    color: #ffffff;
+    border-bottom: 1px solid #222;
+    display: flex;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 6px;
+    box-sizing: border-box;
+    font-family: "Roboto", system-ui, -apple-system, sans-serif;
+  }
+
+  #wp-title-text {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.3px;
+    color: #ffffff !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #wp-title-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Stage fills remaining height below the title bar */
+  #wp-calc-stage {
+    width: 100vw;
+    height: calc(100dvh - var(--wp-bar-height) - env(safe-area-inset-top, 0px));
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #000;
+  }
+
+  #debug:not([hidden]) {
+    width: 100%;
+    max-width: 800px;
+    box-sizing: border-box;
+    padding: 16px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Overflow Menu Button inside Title Bar */
+  #wp-menu-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #wp-menu-btn:active {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  #wp-menu-drawer {
+    position: fixed;
+    top: calc(var(--wp-bar-height) + env(safe-area-inset-top, 0px));
+    right: 0;
+    bottom: 0;
+    width: min(320px, 85vw);
+    z-index: 99998;
+    background: rgba(18, 18, 20, 0.97);
+    color: #eee;
+    padding: 16px 16px 24px;
+    border-left: 1px solid #2a2a2e;
+    box-shadow: -4px 0 20px rgba(0,0,0,0.7);
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    font-family: "Roboto", system-ui, -apple-system, sans-serif;
+  }
+
+  #wp-menu-drawer.open {
+    transform: translateX(0);
+  }
+
+  #wp-menu-drawer button,
+  #wp-menu-drawer select {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 10px 12px;
+    background: #26262a;
+    color: #fff;
+    border: 1px solid #3e3e44;
+    border-radius: 8px;
+    font-size: 15px;
+    text-align: left;
+  }
+</style>
+
+<script>
+  window.addEventListener("load", () => {
+    // 1. Build the black HP Prime Title Bar (text left, round logo + menu right)
+    const titleBar = document.createElement("header");
+    titleBar.id = "wp-title-bar";
+    titleBar.innerHTML = `
+      <span id="wp-title-text">HP Prime Graphing Calculator</span>
+      <div id="wp-title-right">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14.5" fill="#ffffff"/>
+          <text x="16" y="21.5" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="bold" font-size="16" fill="#000000">hp</text>
+        </svg>
+      </div>
+    `;
+
+    const btn = document.createElement("button");
+    btn.id = "wp-menu-btn";
+    btn.textContent = "⋮";
+    btn.setAttribute("aria-label", "App Menu");
+    titleBar.querySelector("#wp-title-right").appendChild(btn);
+
+    const drawer = document.createElement("div");
+    drawer.id = "wp-menu-drawer";
+
+    const stage = document.createElement("div");
+    stage.id = "wp-calc-stage";
+
+    btn.addEventListener("click", () => drawer.classList.toggle("open"));
+    document.body.prepend(titleBar, stage);
+    document.body.append(drawer);
+
+    // 2. Place #debug at the bottom of the page
+    const debugPanel = document.getElementById("debug");
+    if (debugPanel) {
+      document.body.appendChild(debugPanel);
+    }
+
+    // 3. Find calculator container
+    const img = document.querySelector('img[src*="prime"]') || document.querySelector("img");
+    const canvas = document.querySelector("canvas");
+    let calcBox = img?.parentElement;
+    while (calcBox && calcBox !== document.body && canvas && !calcBox.contains(canvas)) {
+      calcBox = calcBox.parentElement;
+    }
+
+    if (calcBox) {
+      stage.appendChild(calcBox);
+    }
+
+    // 4. Move stats/footer into drawer
+    Array.from(document.body.children).forEach((el) => {
+      if (el === titleBar || el === stage || el === drawer || el === debugPanel) return;
+      drawer.appendChild(el);
+    });
+
+    // 5. Move control buttons into drawer
+    document.querySelectorAll("button, select").forEach((ctrl) => {
+      if (ctrl === btn || drawer.contains(ctrl) || (debugPanel && debugPanel.contains(ctrl))) return;
+      if (calcBox && calcBox.contains(ctrl) && !ctrl.textContent.trim()) return;
+      drawer.prepend(ctrl);
+
+      if (ctrl.textContent.trim().toLowerCase().includes("debug")) {
+        ctrl.addEventListener("click", () => {
+          drawer.classList.remove("open");
+          requestAnimationFrame(() => {
+            if (debugPanel && !debugPanel.hidden) {
+              debugPanel.scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+      }
+    });
+
+    // 6. Scale calcBox cleanly to fit #wp-calc-stage (adjust cropTop/cropBottom as tuned)
+    const cropTop = 0.06;
+    const cropBottom = 0.96;
+
+    function fitCalculator() {
+      if (!calcBox) return;
+      calcBox.style.transform = "none";
+      calcBox.style.transformOrigin = "center center";
+      const rect = calcBox.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height || !stageRect.height) return;
+
+      const visibleFraction = Math.max(0.1, cropBottom - cropTop);
+      const visibleHeight = rect.height * visibleFraction;
+
+      const scale = Math.min(
+        stageRect.width / rect.width,
+        stageRect.height / visibleHeight
+      );
+
+      const sliceCenter = (cropTop + cropBottom) / 2;
+      const offsetY = (0.5 - sliceCenter) * rect.height;
+
+      calcBox.style.transform = `scale(${scale}) translateY(${offsetY}px)`;
+    }
+
+    fitCalculator();
+    window.addEventListener("resize", fitCalculator);
+    if (img && !img.complete) img.addEventListener("load", fitCalculator);
+  });
+</script>
