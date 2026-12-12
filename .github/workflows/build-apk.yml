@@ -38,9 +38,16 @@ jobs:
         working-directory: upstream/WasmPrime
         run: |
           cargo fetch
-          chmod +x tools/build-web.sh tools/build-site.sh
-          ./tools/build-web.sh
-          ./tools/build-site.sh ../../android-www
+          bash tools/build-web.sh
+          bash tools/build-site.sh ../../android-www
+          # Fix directory redirect for Android WebViewAssetLoader:
+          cat << 'EOF' > ../../android-www/index.html
+          <!doctype html>
+          <html lang="en">
+          <meta charset="utf-8" />
+          <script>location.replace(`web/index.html${location.search}`);</script>
+          </html>
+          EOF
 
       - name: Wrap in Capacitor & Build Debug APK
         run: |
