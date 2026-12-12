@@ -1,0 +1,10 @@
+{
+  "name": "WasmPrime Android Dev",
+  "features": {
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "latest",
+      "profile": "minimal"
+    }
+  },
+  "postCreateCommand": "rustup target add wasm32-unknown-unknown"
+}
